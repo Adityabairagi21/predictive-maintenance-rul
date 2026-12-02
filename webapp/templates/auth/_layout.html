@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="auth">
+  <section class="auth-art">
+    <svg class="turbine" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+      <g stroke="#E9E5DB" stroke-width=".6">
+        <circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="78"/><circle cx="100" cy="100" r="22"/>
+        {% for a in range(0, 360, 15) %}<path transform="rotate({{ a }} 100 100)" d="M100 78 C 106 60, 118 44, 132 34"/>{% endfor %}
+      </g>
+    </svg>
+    <div class="brand">
+      <div class="brand-mark">{% include "partials/mark.svg" %}</div>
+      <div><div class="brand-name">LIFESPAN</div><div class="brand-sub">Turbofan RUL intelligence</div></div>
+    </div>
+    <div class="auth-quote">
+      <div class="eyebrow brass mb-3">Predictive maintenance</div>
+      <h1>Know how many cycles <em>remain</em>, before the engine tells you.</h1>
+      <p>Remaining-useful-life estimates from four trained models on NASA C-MAPSS turbofan sensor data, with rule-based maintenance guidance.</p>
+      <div class="auth-stats">
+        <div><div class="v">4</div><div class="k">Trained models</div></div>
+        <div><div class="v">14</div><div class="k">Sensor channels</div></div>
+        <div><div class="v">30</div><div class="k">Cycle window</div></div>
+      </div>
+    </div>
+  </section>
+  <section class="auth-form">
+    <div class="auth-card reveal">
+      {% include "partials/flashes.html" %}
+      {% block auth %}{% endblock %}
+    </div>
+  </section>
+</div>
+{% endblock %}

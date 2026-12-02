@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import chart, status_pill %}
+{% block title %}{{ ds.filename }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('main.dashboard') }}">Lifespan</a><span class="sep">/</span><a href="{{ url_for('main.dataset_list') }}">Datasets</a><span class="sep">/</span><span>{{ ds.filename }}</span>{% endblock %}
+{% block page_title %}{{ ds.filename }}{% endblock %}
+{% block content %}
+<div class="panel reveal mb-3">
+  <div class="panel-body d-flex flex-wrap align-items-center gap-4">
+    <div class="kpi-inline">
+      <div><div class="k">Engines</div><div class="v">{{ ds.engine_count }}</div></div>
+      <div><div class="k">Rows</div><div class="v">{{ '{:,}'.format(ds.row_count) }}</div></div>
+      <div><div class="k">Uploaded</div><div class="v" style="font-size:15px;margin-top:4px">{{ ds.uploaded_at.strftime('%d %b %Y') }}</div></div>
+    </div>
+    <div class="ms-lg-auto">
+      <div class="eyebrow mb-2">Model</div>
+      <div class="segmented">{% for k, v in model_names.items() %}
+        <a class="{{ 'on' if k == model }}" href="{{ url_for('main.dataset_detail', dataset_id=ds.id, model=k) }}">{{ v }}</a>{% endfor %}</div>
+    </div>
+  </div>
+</div>
+
+<ul class="nav nav-tabs mb-3 border-0 gap-1" role="tablist" style="--bs-nav-tabs-border-width:0">
+  <li><button class="btn btn-quiet btn-sm active" data-bs-toggle="tab" data-bs-target="#tab-fleet" type="button">Latest predictions</button></li>
+  <li><button class="btn btn-quiet btn-sm" data-bs-toggle="tab" data-bs-target="#tab-engines" type="button">Engines</button></li>
+  <li><button class="btn btn-quiet btn-sm" data-bs-toggle="tab" data-bs-target="#tab-preview" type="button">Records preview</button></li>
+</ul>
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="tab-fleet">
+    <div class="row g-3">
+      <div class="col-xl-8"><div class="panel h-100">
+        <div class="panel-head"><div><h3>Predicted RUL by engine · {{ model_names[model] }}</h3><div class="sub">Window ending at each engine's last recorded cycle</div></div></div>
+        <div class="panel-body">{{ chart(fleet_chart) }}</div></div></div>
+      <div class="col-xl-4"><div class="panel h-100">
+        <div class="panel-head"><div><h3>Health distribution</h3><div class="sub">CRITICAL ≤ {{ crit|round(1) }} · WARNING ≤ {{ warn|round(1) }} cycles</div></div></div>
+        <div class="panel-body">{{ chart(donut) }}</div></div></div>
+    </div>
+    <div class="panel section-gap">
+      <div class="panel-head"><div><h3>Maintenance priority table</h3><div class="sub">All {{ fleet|length }} engines, sorted by predicted remaining cycles (lowest first)</div></div>
+        <div class="actions">
+          <form method="post" action="{{ url_for('main.fleet_save', dataset_id=ds.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="model" value="{{ model }}">
+            <button class="btn btn-brass btn-sm"><i class="bi bi-bookmark-plus me-1"></i>Save to history</button></form>
+          <a class="btn btn-quiet btn-sm" href="{{ url_for('main.fleet_csv', dataset_id=ds.id, model=model) }}"><i class="bi bi-download me-1"></i>Download CSV</a>
+        </div></div>
+      <div class="panel-body flush table-wrap">
+        <table class="table-x">
+          <thead><tr><th>#</th><th>Engine</th><th class="r">Last cycle</th><th class="r">Predicted RUL</th><th class="d-none d-md-table-cell" style="width:18%"></th><th>Status</th><th class="d-none d-xl-table-cell">Recommendation</th><th></th></tr></thead>
+          <tbody>
+          {% set maxr = (fleet.predicted_rul.max() or 1) %}
+          {% for r in fleet.itertuples() %}
+          <tr>
+            <td><span class="rank">{{ loop.index }}</span></td>
+            <td class="engine-chip">Engine {{ r.engine_id }}</td>
+            <td class="r">{{ r.cycle }}{% if r.padded %} <i class="bi bi-info-circle text-muted" title="Fewer than 30 cycles recorded: window left-padded with the first observation"></i>{% endif %}</td>
+            <td class="r num strong">{{ fmt_rul(r.predicted_rul) }}</td>
+            <td class="d-none d-md-table-cell"><div class="bar-mini"><span style="width:{{ (r.predicted_rul / maxr * 100)|round(1) }}%;background:var(--{{ status_class(r.health_status) }})"></span></div></td>
+            <td>{{ status_pill(r.health_status) }}</td>
+            <td class="d-none d-xl-table-cell text-muted small wrap">{{ r.recommendation }}</td>
+            <td class="r"><a class="btn btn-quiet btn-sm" href="{{ url_for('main.predict', dataset_id=ds.id, engine_id=r.engine_id, model=model) }}">Inspect</a></td>
+          </tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-pane fade" id="tab-engines">
+    <div class="panel"><div class="panel-head"><div><h3>Available engines</h3><div class="sub">Recorded cycle range per engine</div></div></div>
+      <div class="panel-body flush table-wrap"><table class="table-x">
+        <thead><tr><th>Engine</th><th class="r">First cycle</th><th class="r">Last cycle</th><th class="r">Observations</th><th></th></tr></thead>
+        <tbody>{% for e in engines.itertuples() %}
+          <tr><td class="engine-chip">Engine {{ e.engine_id }}</td><td class="r">{{ e.first_cycle }}</td><td class="r">{{ e.last_cycle }}</td><td class="r">{{ e.observations }}</td>
+              <td class="r"><a class="btn btn-quiet btn-sm" href="{{ url_for('main.predict', dataset_id=ds.id, engine_id=e.engine_id) }}">Predict</a></td></tr>
+        {% endfor %}</tbody></table></div></div>
+  </div>
+
+  <div class="tab-pane fade" id="tab-preview">
+    <div class="panel"><div class="panel-head"><div><h3>Records preview</h3><div class="sub">Validated rows used for prediction</div></div></div>
+      <div class="panel-body flush table-wrap"><table class="table-x data compact">
+        <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for row in preview.itertuples(index=False) %}<tr>{% for v in row %}<td>{{ '%g'|format(v) }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table></div>
+      <div class="pager"><span class="me-2">Page {{ page }} of {{ pages }}</span>
+        {% if page > 1 %}<a class="btn btn-quiet btn-sm" href="{{ url_for('main.dataset_detail', dataset_id=ds.id, model=model, page=page-1) }}#tab-preview"><i class="bi bi-chevron-left"></i></a>{% endif %}
+        {% if page < pages %}<a class="btn btn-quiet btn-sm" href="{{ url_for('main.dataset_detail', dataset_id=ds.id, model=model, page=page+1) }}#tab-preview"><i class="bi bi-chevron-right"></i></a>{% endif %}
+      </div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+if (location.hash) { const t = document.querySelector('[data-bs-target="' + location.hash + '"]'); if (t) bootstrap.Tab.getOrCreateInstance(t).show(); }
+document.querySelectorAll('[data-bs-toggle="tab"]').forEach(b => b.addEventListener('shown.bs.tab', () => {
+  document.querySelectorAll('[data-bs-toggle="tab"]').forEach(x => x.classList.toggle('active', x === b)); history.replaceState(null, '', b.dataset.bsTarget); }));
+</script>{% endblock %}

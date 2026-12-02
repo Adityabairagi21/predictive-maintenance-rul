@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block crumbs %}<a href="{{ url_for('main.dashboard') }}">Lifespan</a><span class="sep">/</span><a href="{{ url_for('admin.dashboard') }}">Administration</a><span class="sep">/</span><span>Users</span>{% endblock %}
+{% block page_title %}User management{% endblock %}
+{% block content %}
+<div class="panel reveal">
+  <div class="panel-head"><div><h3>Accounts</h3><div class="sub">{{ rows|length }} registered</div></div></div>
+  <div class="panel-body flush table-wrap">
+    <table class="table-x">
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th class="r">Datasets</th><th class="r">Predictions</th><th class="d-none d-lg-table-cell">Joined</th><th class="r">Actions</th></tr></thead>
+      <tbody>{% for u, n_pred in rows %}
+        <tr>
+          <td><div class="d-flex align-items-center gap-2"><span class="avatar" style="width:30px;height:30px;font-size:11px;background:var(--stone-2);color:var(--forest);border-color:var(--stone)">{{ u.initials }}</span><span class="strong">{{ u.name }}</span>{% if u.id == current_user.id %}<span class="tag">you</span>{% endif %}</div></td>
+          <td class="text-muted">{{ u.email }}</td>
+          <td><span class="tag {{ 'forest' if u.is_admin else '' }}">{{ u.role|title }}</span></td>
+          <td class="r num">{{ ds_counts.get(u.id, 0) }}</td><td class="r num">{{ n_pred }}</td>
+          <td class="d-none d-lg-table-cell text-muted small">{{ u.created_at.strftime('%d %b %Y') }}</td>
+          <td class="r text-nowrap">{% if u.id != current_user.id %}
+            <form method="post" action="{{ url_for('admin.change_role', user_id=u.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="role" value="{{ 'user' if u.is_admin else 'admin' }}">
+              <button class="btn btn-quiet btn-sm">{{ 'Make user' if u.is_admin else 'Make admin' }}</button></form>
+            <form method="post" action="{{ url_for('admin.delete_user', user_id=u.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-danger-quiet btn-sm" data-confirm="Confirm delete" title="Delete user and their data"><i class="bi bi-trash3"></i></button></form>
+          {% else %}<span class="text-muted small">—</span>{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

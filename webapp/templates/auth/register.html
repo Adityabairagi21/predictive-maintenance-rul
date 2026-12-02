@@ -1,0 +1,23 @@
+{% extends "auth/_layout.html" %}
+{% block title %}Create account{% endblock %}
+{% block auth %}
+<div class="eyebrow">Get started</div>
+<h2 class="mt-2">Create your account</h2>
+<p class="lead">Upload sensor data and estimate remaining useful life.</p>
+<form method="post" class="mt-4" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="mb-3"><label class="form-label" for="name">Full name</label>
+    <input class="form-control" id="name" name="name" value="{{ form.name }}" autocomplete="name" required></div>
+  <div class="mb-3"><label class="form-label" for="email">Email</label>
+    <input class="form-control" id="email" name="email" type="email" value="{{ form.email }}" autocomplete="email" required></div>
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6"><label class="form-label" for="password">Password</label>
+      <input class="form-control" id="password" name="password" type="password" autocomplete="new-password" required minlength="8"></div>
+    <div class="col-sm-6"><label class="form-label" for="confirm">Confirm</label>
+      <input class="form-control" id="confirm" name="confirm" type="password" autocomplete="new-password" required></div>
+    <div class="col-12 form-hint mt-1">At least 8 characters.</div>
+  </div>
+  <button class="btn btn-primary w-100 py-2">Create account</button>
+</form>
+<p class="small text-muted mt-4 mb-0">Already registered? <a href="{{ url_for('auth.login') }}" class="fw-semibold">Sign in</a></p>
+{% endblock %}

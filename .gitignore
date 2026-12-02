@@ -1,0 +1,13 @@
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+webapp/instance/
+webapp/uploads/
+*.db
+.env
+artifacts/checkpoints/
+
+# render scratch + videos (videos ship as release assets)
+reports/video/

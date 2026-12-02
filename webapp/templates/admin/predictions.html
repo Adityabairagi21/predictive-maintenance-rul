@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_pill, pager %}
+{% block title %}Prediction records{% endblock %}
+{% block crumbs %}<a href="{{ url_for('main.dashboard') }}">Lifespan</a><span class="sep">/</span><a href="{{ url_for('admin.dashboard') }}">Administration</a><span class="sep">/</span><span>Records</span>{% endblock %}
+{% block page_title %}Prediction records{% endblock %}
+{% block content %}
+<div class="panel reveal">
+  <div class="panel-head"><div><h3>All predictions</h3><div class="sub">{{ rows.total }} records across all users</div></div></div>
+  <div class="panel-body flush table-wrap">
+    {% if rows.items %}
+    <table class="table-x"><thead><tr><th>When</th><th>User</th><th>Dataset</th><th>Engine</th><th class="r">Cycle</th><th>Model</th><th class="r">RUL</th><th>Status</th></tr></thead>
+      <tbody>{% for p in rows.items %}<tr><td class="text-muted small text-nowrap">{{ p.created_at.strftime('%d %b %Y, %H:%M') }}</td><td>{{ p.user.name }}</td><td class="text-muted">{{ p.dataset.filename }}</td>
+        <td class="strong text-nowrap">Engine {{ p.engine_id }}</td><td class="r">{{ p.observed_cycle }}</td><td>{{ p.model_label }}</td>
+        <td class="r num strong">{{ fmt_rul(p.predicted_rul) }}</td><td>{{ status_pill(p.health_status) }}</td></tr>{% endfor %}</tbody></table>
+    {{ pager(rows, 'admin.predictions') }}
+    {% else %}<div class="empty-result"><div class="ring"><i class="bi bi-journal"></i></div>No prediction records yet.</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

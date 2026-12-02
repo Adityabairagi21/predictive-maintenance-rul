@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Sensor datasets{% endblock %}
+{% block crumbs %}<a href="{{ url_for('main.dashboard') }}">Lifespan</a><span class="sep">/</span><span>Operations</span>{% endblock %}
+{% block page_title %}Sensor datasets{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-xl-5">
+    <div class="panel reveal">
+      <div class="panel-head"><div><h3>Upload sensor history</h3><div class="sub">CSV, up to 10 MB and 200,000 rows</div></div></div>
+      <div class="panel-body">
+        <form method="post" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="dropzone">
+            <input type="file" name="file" accept=".csv,text/csv">
+            <div class="ico"><i class="bi bi-cloud-arrow-up"></i></div>
+            <div class="fw-semibold" data-file-label>Drop a CSV here or click to browse</div>
+            <div class="small text-muted mt-1">One row per engine and cycle</div>
+          </label>
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <button class="btn btn-primary"><i class="bi bi-upload me-2"></i>Upload and validate</button>
+            <a class="btn btn-quiet" href="{{ url_for('main.sample_csv') }}"><i class="bi bi-download me-2"></i>Sample CSV</a>
+          </div>
+        </form>
+        <hr class="hairline my-4">
+        <div class="eyebrow mb-2">Required columns</div>
+        <div class="col-list"><span class="tag forest">engine_id</span><span class="tag forest">cycle</span>
+          {% for f in required %}<span class="tag">{{ f }}</span>{% endfor %}</div>
+        <ul class="small text-muted mt-3 mb-0 ps-3">
+          <li>Settings and the other sensors may be included; only the columns above are used.</li>
+          <li>Each (engine_id, cycle) pair must be unique, with numeric values and no blanks.</li>
+          <li>Label columns such as <code>rul</code> are discarded and never reach a model.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-7">
+    <div class="panel reveal reveal-2">
+      <div class="panel-head"><div><h3>Your datasets</h3><div class="sub">{{ items|length }} uploaded</div></div></div>
+      <div class="panel-body flush table-wrap">
+        {% if items %}
+        <table class="table-x">
+          <thead><tr><th>File</th><th class="r">Engines</th><th class="r">Rows</th><th class="d-none d-md-table-cell">Uploaded</th><th class="r">Actions</th></tr></thead>
+          <tbody>{% for d in items %}
+            <tr>
+              <td><a class="strong" href="{{ url_for('main.dataset_detail', dataset_id=d.id) }}">{{ d.filename }}</a></td>
+              <td class="r num">{{ d.engine_count }}</td><td class="r num">{{ '{:,}'.format(d.row_count) }}</td>
+              <td class="d-none d-md-table-cell text-muted small">{{ d.uploaded_at.strftime('%d %b %Y, %H:%M') }}</td>
+              <td class="r text-nowrap">
+                <a class="btn btn-quiet btn-sm" href="{{ url_for('main.dataset_detail', dataset_id=d.id) }}">Open</a>
+                <form method="post" action="{{ url_for('main.dataset_delete', dataset_id=d.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-danger-quiet btn-sm" data-confirm="Confirm delete" title="Delete dataset and its predictions"><i class="bi bi-trash3"></i></button>
+                </form>
+              </td>
+            </tr>{% endfor %}</tbody>
+        </table>
+        {% else %}
+        <div class="empty-result"><div class="ring"><i class="bi bi-database"></i></div>No datasets yet. Upload the sample CSV to explore the workspace.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

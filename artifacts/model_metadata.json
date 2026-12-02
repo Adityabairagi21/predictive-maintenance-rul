@@ -1,0 +1,539 @@
+{
+ "project": "Predictive Maintenance & RUL Estimation (NASA C-MAPSS FD001)",
+ "model_version": "1.0.0",
+ "created": "2026-11-22T16:13:46",
+ "dataset": {
+  "name": "NASA C-MAPSS Turbofan Engine Degradation Simulation, subset FD001",
+  "publisher": "NASA Ames Prognostics Center of Excellence (PCoE)",
+  "url": "https://data.nasa.gov/dataset/cmapss-jet-engine-simulated-data",
+  "pcoe_repository": "https://www.nasa.gov/intelligent-systems-division/discovery-and-systems-health/pcoe/pcoe-data-set-repository/",
+  "citation": "A. Saxena, K. Goebel, D. Simon, N. Eklund. Damage Propagation Modeling for Aircraft Engine Run-to-Failure Simulation. PHM 2008.",
+  "subset": "FD001",
+  "train_rows": 20631,
+  "test_rows": 13096,
+  "train_engines": 100,
+  "test_engines": 100
+ },
+ "library_versions": {
+  "python": "3.12.10",
+  "numpy": "2.5.5",
+  "pandas": "3.1.1",
+  "scikit-learn": "1.9.1",
+  "xgboost": "3.4.1",
+  "tensorflow": "2.21.0",
+  "keras": "3.15.1",
+  "shap": "0.54.1",
+  "matplotlib": "3.11.2",
+  "seaborn": "0.13.2",
+  "joblib": "1.6.0"
+ },
+ "seed": 42,
+ "split": {
+  "train_engines": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   10,
+   11,
+   12,
+   14,
+   15,
+   16,
+   17,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   38,
+   39,
+   40,
+   41,
+   42,
+   43,
+   44,
+   45,
+   47,
+   49,
+   51,
+   52,
+   53,
+   54,
+   56,
+   57,
+   58,
+   59,
+   60,
+   61,
+   63,
+   65,
+   66,
+   67,
+   68,
+   70,
+   71,
+   73,
+   75,
+   77,
+   78,
+   79,
+   80,
+   81,
+   82,
+   83,
+   86,
+   88,
+   89,
+   91,
+   92,
+   93,
+   94,
+   96,
+   97,
+   98,
+   99,
+   100
+  ],
+  "validation_engines": [
+   8,
+   9,
+   13,
+   18,
+   37,
+   46,
+   48,
+   50,
+   55,
+   62,
+   64,
+   69,
+   72,
+   74,
+   76,
+   84,
+   85,
+   87,
+   90,
+   95
+  ],
+  "unit": "engine"
+ },
+ "feature_names": [
+  "sensor2",
+  "sensor3",
+  "sensor4",
+  "sensor7",
+  "sensor8",
+  "sensor9",
+  "sensor11",
+  "sensor12",
+  "sensor13",
+  "sensor14",
+  "sensor15",
+  "sensor17",
+  "sensor20",
+  "sensor21"
+ ],
+ "feature_selection": [
+  {
+   "feature": "setting1",
+   "n_unique": 157,
+   "raw_std": 0.0021881369949712038,
+   "scaled_std": 0.12871394088065904,
+   "kept": false,
+   "reason": "operational setting (FD001 has a single operating condition)"
+  },
+  {
+   "feature": "setting2",
+   "n_unique": 13,
+   "raw_std": 0.0002931363140780253,
+   "scaled_std": 0.24428026173168776,
+   "kept": false,
+   "reason": "operational setting (FD001 has a single operating condition)"
+  },
+  {
+   "feature": "setting3",
+   "n_unique": 1,
+   "raw_std": 0.0,
+   "scaled_std": 0.0,
+   "kept": false,
+   "reason": "operational setting (FD001 has a single operating condition)"
+  },
+  {
+   "feature": "sensor1",
+   "n_unique": 1,
+   "raw_std": 1.1368683772161603e-13,
+   "scaled_std": 0.0,
+   "kept": false,
+   "reason": "constant or near-constant (1 distinct values)"
+  },
+  {
+   "feature": "sensor2",
+   "n_unique": 306,
+   "raw_std": 0.5028066634672089,
+   "scaled_std": 0.15144779020096943,
+   "kept": true,
+   "reason": "kept"
+  },
+  {
+   "feature": "sensor3",
+   "n_unique": 2908,
+   "raw_std": 6.162731278746469,
+   "scaled_std": 0.1343521098484075,
+   "kept": true,
+   "reason": "kept"
+  },
+  {
+   "feature": "sensor4",
+   "n_unique": 3897,
+   "raw_std": 9.045219738170136,
+   "scaled_std": 0.15268770658626157,
+   "kept": true,
+   "reason": "kept"
+  },
+  {
+   "feature": "sensor5",
+   "n_unique": 1,
+   "raw_std": 3.552713678800501e-15,
+   "scaled_std": 0.0,
+   "kept": false,
+   "reason": "constant or near-constant (1 distinct values)"
+  },
+  {
+   "feature": "sensor6",
+   "n_unique": 2,
+   "raw_std": 0.001404593928620952,
+   "scaled_std": 0.14045939286212314,
+   "kept": false,
+   "reason": "constant or near-constant (2 distinct values)"
+  },
+  {
+   "feature": "sensor7",
+   "n_unique": 498,
+   "raw_std": 0.8884169289092182,
+   "scaled_std": 0.14306230739279055,
+   "kept": true,
+   "reason": "kept"
+  },
+  {
+   "feature": "sensor8",
+   "n_unique": 50,
+   "raw_std": 0.07005603746965378,
+   "scaled_std": 0.10614551131768064,
+   "kept": true,
+   "reason": "kept"
+  },
+  {
+   "feature": "sensor9",
+   "n_unique": 5821,
+   "raw_std": 21.367036381982878,
+   "scaled_std": 0.09587649816917716,
+   "kept": true,
+   "reason": "kept"
+  },
+  {
+   "feature": "sensor10",
+   "n_unique": 1,
+   "raw_std": 2.220446049250313e-16,
+   "scaled_std": 0.0,
+   "kept": false,
+   "reason": "constant or near-constant (1 distinct values)"
+  },
+  {
+   "feature": "sensor11",
+   "n_unique": 158,
+   "raw_std": 0.2682960599023296,
+   "scaled_std": 0.16065632329480795,
+   "kept": true,
+   "reason": "kept"
+  },
+  {
+   "feature": "sensor12",
+   "n_unique": 421,
+   "raw_std": 0.7388432524248998,
+   "scaled_std": 0.16238313240107852,
+   "kept": true,
+   "reason": "kept"
+  },
+  {
+   "feature": "sensor13",
+   "n_unique": 50,
+   "raw_std": 0.07075411020987243,
+   "scaled_std": 0.11055329720294767,
+   "kept": true,
+   "reason": "kept"
+  },
+  {
+   "feature": "sensor14",
+   "n_unique": 5493,
+   "raw_std": 18.31879964458552,
+   "scaled_std": 0.09596018671862522,
+   "kept": true,
+   "reason": "kept"
+  },
+  {
+   "feature": "sensor15",
+   "n_unique": 1868,
+   "raw_std": 0.03765887657801886,
+   "scaled_std": 0.1448975628242357,
+   "kept": true,
+   "reason": "kept"
+  },
+  {
+   "feature": "sensor16",
+   "n_unique": 1,
+   "raw_std": 1.3877787807814457e-17,
+   "scaled_std": 0.0,
+   "kept": false,
+   "reason": "constant or near-constant (1 distinct values)"
+  },
+  {
+   "feature": "sensor17",
+   "n_unique": 13,
+   "raw_std": 1.561621318655407,
+   "scaled_std": 0.1301351098879506,
+   "kept": true,
+   "reason": "kept"
+  },
+  {
+   "feature": "sensor18",
+   "n_unique": 1,
+   "raw_std": 0.0,
+   "scaled_std": 0.0,
+   "kept": false,
+   "reason": "constant or near-constant (1 distinct values)"
+  },
+  {
+   "feature": "sensor19",
+   "n_unique": 1,
+   "raw_std": 0.0,
+   "scaled_std": 0.0,
+   "kept": false,
+   "reason": "constant or near-constant (1 distinct values)"
+  },
+  {
+   "feature": "sensor20",
+   "n_unique": 119,
+   "raw_std": 0.18181531216230876,
+   "scaled_std": 0.14094210245140223,
+   "kept": true,
+   "reason": "kept"
+  },
+  {
+   "feature": "sensor21",
+   "n_unique": 4512,
+   "raw_std": 0.10870876435520652,
+   "scaled_std": 0.15010876050152797,
+   "kept": true,
+   "reason": "kept"
+  }
+ ],
+ "tabular_feature_names": [
+  "sensor2__last",
+  "sensor3__last",
+  "sensor4__last",
+  "sensor7__last",
+  "sensor8__last",
+  "sensor9__last",
+  "sensor11__last",
+  "sensor12__last",
+  "sensor13__last",
+  "sensor14__last",
+  "sensor15__last",
+  "sensor17__last",
+  "sensor20__last",
+  "sensor21__last",
+  "sensor2__mean",
+  "sensor3__mean",
+  "sensor4__mean",
+  "sensor7__mean",
+  "sensor8__mean",
+  "sensor9__mean",
+  "sensor11__mean",
+  "sensor12__mean",
+  "sensor13__mean",
+  "sensor14__mean",
+  "sensor15__mean",
+  "sensor17__mean",
+  "sensor20__mean",
+  "sensor21__mean",
+  "sensor2__std",
+  "sensor3__std",
+  "sensor4__std",
+  "sensor7__std",
+  "sensor8__std",
+  "sensor9__std",
+  "sensor11__std",
+  "sensor12__std",
+  "sensor13__std",
+  "sensor14__std",
+  "sensor15__std",
+  "sensor17__std",
+  "sensor20__std",
+  "sensor21__std",
+  "sensor2__slope",
+  "sensor3__slope",
+  "sensor4__slope",
+  "sensor7__slope",
+  "sensor8__slope",
+  "sensor9__slope",
+  "sensor11__slope",
+  "sensor12__slope",
+  "sensor13__slope",
+  "sensor14__slope",
+  "sensor15__slope",
+  "sensor17__slope",
+  "sensor20__slope",
+  "sensor21__slope"
+ ],
+ "stat_features": [
+  "last",
+  "mean",
+  "std",
+  "slope"
+ ],
+ "window_length": 30,
+ "padding_policy": "left-pad by repeating the engine's first available observation",
+ "target": "uncapped RUL (train: max cycle - cycle; test: last cycle + supplied RUL - cycle)",
+ "prediction_clipping": "predictions < 0 are set to 0",
+ "neural_target_scale": 100.0,
+ "huber_delta_cycles": 10.0,
+ "thresholds": {
+  "critical": 15,
+  "warning": 30,
+  "rule": "CRITICAL if RUL <= critical; WARNING if critical < RUL <= warning; NORMAL otherwise",
+  "note": "rule-based categories on predicted RUL, not probabilities"
+ },
+ "models": {
+  "random_forest": {
+   "name": "Random Forest",
+   "params": {
+    "max_depth": null,
+    "min_samples_leaf": 20,
+    "max_features": 0.33
+   },
+   "n_estimators": 300,
+   "input": "tabular window statistics"
+  },
+  "xgboost": {
+   "name": "XGBoost",
+   "params": {
+    "max_depth": 5,
+    "learning_rate": 0.03,
+    "min_child_weight": 1,
+    "n_estimators": 147
+   },
+   "input": "tabular window statistics"
+  },
+  "cnn_lstm": {
+   "name": "CNN-LSTM",
+   "params": {
+    "filters": 64,
+    "lstm_units": 64,
+    "dropout": 0.3,
+    "dense_units": 32
+   },
+   "architecture": "Conv1D -> LSTM -> Dropout -> Dense -> Dense(1, linear)",
+   "trainable_params": 37889,
+   "input": "scaled sequence (30, 14)"
+  },
+  "gru": {
+   "name": "GRU",
+   "params": {
+    "gru_units": 64,
+    "dropout": 0.3,
+    "dense_units": 32
+   },
+   "architecture": "GRU -> Dropout -> Dense -> Dense(1, linear)",
+   "trainable_params": 17473,
+   "input": "scaled sequence (30, 14)"
+  }
+ },
+ "selection": {
+  "criterion": "lowest validation RMSE over all validation windows",
+  "lowest_validation_rmse": "XGBoost",
+  "app_default_model": "CNN-LSTM (specified by the project brief, not by the results)"
+ },
+ "metrics": {
+  "validation": {
+   "Random Forest": {
+    "rmse": 41.845487,
+    "mae": 26.298962,
+    "r2": 0.673265,
+    "nasa_score": 229675293.944904,
+    "n": 4241.0
+   },
+   "XGBoost": {
+    "rmse": 41.611191,
+    "mae": 26.229833,
+    "r2": 0.676913,
+    "nasa_score": 256063796.118001,
+    "n": 4241.0
+   },
+   "CNN-LSTM": {
+    "rmse": 43.649779,
+    "mae": 28.107232,
+    "r2": 0.644481,
+    "nasa_score": 1899009026.107349,
+    "n": 4241.0
+   },
+   "GRU": {
+    "rmse": 42.509292,
+    "mae": 27.66444,
+    "r2": 0.662816,
+    "nasa_score": 397215485.569518,
+    "n": 4241.0
+   }
+  },
+  "test": {
+   "Random Forest": {
+    "rmse": 22.862698,
+    "mae": 17.234392,
+    "r2": 0.697312,
+    "nasa_score": 2830.356763
+   },
+   "XGBoost": {
+    "rmse": 22.522586,
+    "mae": 16.985546,
+    "r2": 0.706251,
+    "nasa_score": 2063.997025
+   },
+   "CNN-LSTM": {
+    "rmse": 27.266411,
+    "mae": 18.645632,
+    "r2": 0.569477,
+    "nasa_score": 11703.028208
+   },
+   "GRU": {
+    "rmse": 28.15757,
+    "mae": 19.693657,
+    "r2": 0.540875,
+    "nasa_score": 14408.259603
+   }
+  }
+ },
+ "artifact_sha256": {
+  "preprocessing.joblib": "264d4bd955d7ea80fc5631b085ddcc1f1a763ae9b6ddaa609fd74fdba1ea4e39",
+  "models/random_forest.joblib": "4284de5f308fe8798cab2a4cf02d611cbc85bded534f19185f2234b2072eea8f",
+  "models/xgboost.joblib": "0a0e5a13d7d6e375b8d39053295c4da847b4eccac5acd26ed277916c12406228",
+  "models/cnn_lstm.keras": "c8f005c5f6c400c7c14eed235188fd1b3d75cfa04709e844e880503dd1aa3624",
+  "models/gru.keras": "4dcb5b521c1df207988ee2cef5d921b29ec72dd7ad81c315b2355ea4cf692b28"
+ }
+}

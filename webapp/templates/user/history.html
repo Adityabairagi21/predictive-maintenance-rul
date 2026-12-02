@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_pill, pager %}
+{% block title %}Prediction history{% endblock %}
+{% block crumbs %}<a href="{{ url_for('main.dashboard') }}">Lifespan</a><span class="sep">/</span><span>Operations</span>{% endblock %}
+{% block page_title %}Prediction history{% endblock %}
+{% block top_actions %}<a class="btn btn-quiet d-none d-sm-inline-flex align-items-center gap-2" href="{{ url_for('main.history_csv') }}"><i class="bi bi-download"></i>Export CSV</a>{% endblock %}
+{% block content %}
+<div class="panel reveal">
+  <div class="panel-head"><div><h3>Your saved predictions</h3><div class="sub">{{ rows.total }} records</div></div>
+    <div class="actions"><div class="segmented">
+      <a class="{{ 'on' if not status }}" href="{{ url_for('main.history') }}">All</a>
+      {% for s in ('CRITICAL','WARNING','NORMAL') %}<a class="{{ 'on' if status == s }}" href="{{ url_for('main.history', status=s) }}">{{ s|title }}</a>{% endfor %}
+    </div></div></div>
+  <div class="panel-body flush table-wrap">
+    {% if rows.items %}
+    <table class="table-x">
+      <thead><tr><th>When</th><th>Dataset</th><th>Engine</th><th class="r">Cycle</th><th>Model</th><th class="r">Predicted RUL</th><th>Status</th><th class="d-none d-lg-table-cell">Version</th></tr></thead>
+      <tbody>{% for p in rows.items %}
+        <tr><td class="text-muted small text-nowrap">{{ p.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+            <td><a href="{{ url_for('main.dataset_detail', dataset_id=p.dataset_id) }}">{{ p.dataset.filename }}</a></td>
+            <td class="strong"><a href="{{ url_for('main.predict', dataset_id=p.dataset_id, engine_id=p.engine_id, model=p.model_name) }}">Engine {{ p.engine_id }}</a></td>
+            <td class="r">{{ p.observed_cycle }}</td><td>{{ p.model_label }}</td>
+            <td class="r num strong">{{ fmt_rul(p.predicted_rul) }}</td><td>{{ status_pill(p.health_status) }}</td>
+            <td class="d-none d-lg-table-cell text-muted small">v{{ p.model_version }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {{ pager(rows, 'main.history', status=status) }}
+    {% else %}<div class="empty-result"><div class="ring"><i class="bi bi-clock-history"></i></div>No predictions{{ ' with status ' ~ status|title if status }} yet.</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

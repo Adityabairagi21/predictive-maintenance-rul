@@ -1,0 +1,6 @@
+{
+ "critical": 15,
+ "warning": 30,
+ "rule": "CRITICAL if RUL <= critical; WARNING if critical < RUL <= warning; NORMAL otherwise",
+ "note": "rule-based categories on predicted RUL, not probabilities"
+}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import chart, status_pill %}
+{% block title %}Prediction workspace{% endblock %}
+{% block crumbs %}<a href="{{ url_for('main.dashboard') }}">Lifespan</a><span class="sep">/</span><span>Operations</span>{% endblock %}
+{% block page_title %}Prediction workspace{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-xl-4">
+    <form class="panel reveal" method="post" data-workspace data-base="{{ url_for('main.predict') }}"
+          data-cycles-url="{{ url_for('main.engine_cycles', dataset_id=0, engine_id=0)|replace('/0/engines/0/', '/__DS__/engines/__E__/') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="panel-head"><div><h3>Configure estimate</h3><div class="sub">Uses only observations up to the selected cycle</div></div></div>
+      <div class="panel-body">
+        <div class="mb-3"><label class="form-label">Dataset</label>
+          <select class="form-select" name="dataset_id">{% for d in items %}<option value="{{ d.id }}" {{ 'selected' if d.id == ds.id }}>{{ d.filename }} · {{ d.engine_count }} engines</option>{% endfor %}</select></div>
+        <div class="row g-3 mb-3">
+          <div class="col-6"><label class="form-label">Engine</label>
+            <select class="form-select" name="engine_id">{% for e in engines.itertuples() %}<option value="{{ e.engine_id }}" {{ 'selected' if e.engine_id == engine_id }}>Engine {{ e.engine_id }}</option>{% endfor %}</select></div>
+          <div class="col-6"><label class="form-label">Observed cycle</label>
+            <select class="form-select" name="cycle">{% for c in cycles %}<option value="{{ c }}" {{ 'selected' if c == cycle }}>{{ c }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="form-hint mb-3"><span data-cycle-out>{{ cycles|length }}</span> recorded cycles for this engine. Windows shorter than 30 cycles are left-padded with the first observation.</div>
+        <label class="form-label">Model</label>
+        <div class="segmented grid2x mb-4">
+          {% for k, v in model_names.items() %}<input type="radio" name="model" id="m-{{ k }}" value="{{ k }}" {{ 'checked' if k == model }}><label for="m-{{ k }}">{{ v }}</label>{% endfor %}
+        </div>
+        <button class="btn btn-primary w-100 py-2"><i class="bi bi-lightning-charge me-2"></i>Estimate remaining useful life</button>
+        <p class="note mt-3 mb-0"><i class="bi bi-info-circle"></i><span>CNN-LSTM is the default as specified for this project. XGBoost has the lowest test RMSE overall, and the neural models are most precise close to failure. See <a href="{{ url_for('main.insights') }}">Model insights</a>.</span></p>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-xl-8">
+    <div class="panel reveal reveal-2 h-100">
+      {% if result %}
+      {% set sc = status_class(result.health_status) %}
+      <div class="result">
+        <div class="result-band {{ sc }}"></div>
+        <div class="d-flex flex-wrap align-items-start gap-3">
+          <div>
+            <div class="eyebrow">Predicted remaining useful life</div>
+            <div class="rul mt-2">{{ fmt_rul(result.predicted_rul) }}<small>cycles</small></div>
+          </div>
+          <div class="ms-auto text-end">{{ status_pill(result.health_status) }}
+            {% if result.padded %}<div class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i>{{ result.observations_used }} of 30 cycles available · padded</div>{% endif %}</div>
+        </div>
+        {% set pct = [result.predicted_rul / ([warn * 4, 1]|max) * 100, 100]|min %}
+        <div class="gauge"><span data-w="{{ pct|round(1) }}" style="width:0;background:var(--{{ sc }})"></span></div>
+        <div class="d-flex justify-content-between small text-muted mt-1"><span>0</span><span>critical ≤ {{ crit|round(0)|int }}</span><span>warning ≤ {{ warn|round(0)|int }}</span><span>{{ (warn * 4)|round(0)|int }}+</span></div>
+        <div class="meta">
+          <div><span class="k">Engine</span><span class="v">{{ result.engine_id }}</span></div>
+          <div><span class="k">Observed cycle</span><span class="v">{{ result.cycle }}</span></div>
+          <div><span class="k">Model</span><span class="v">{{ result.model_name }}</span></div>
+        </div>
+        <div class="advice {{ sc }}"><div class="eyebrow mb-1">Maintenance recommendation</div>{{ result.recommendation }}</div>
+        <div class="eyebrow mt-4">All four models at cycle {{ result.cycle }}</div>
+        <div class="mini-models">{% for k, v in all_models.items() %}
+          <div class="{{ 'on' if k == result.model }}"><div class="k">{{ model_names[k] }}</div><div class="v">{{ fmt_rul(v.predicted_rul) }}</div><span class="pill {{ status_class(v.health_status) }} mt-1">{{ v.health_status|title }}</span></div>{% endfor %}</div>
+        <p class="note mt-3 mb-0"><i class="bi bi-shield-check"></i><span>Only the selected model's estimate is saved to your history. Categories are threshold rules on the predicted RUL, not failure probabilities.</span></p>
+      </div>
+      {% else %}
+      <div class="empty-result h-100 d-flex flex-column justify-content-center">
+        <div class="ring"><i class="bi bi-hourglass-split"></i></div>
+        <h3 class="text-body" style="font-size:18px">Engine {{ engine_id }} · cycle {{ cycle }}</h3>
+        <p class="mt-2 mb-0">Choose a cycle and model, then run the estimate. The chart below already shows this engine's prediction history.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="panel section-gap">
+  <div class="panel-head"><div><h3>Historical RUL predictions · engine {{ engine_id }}</h3><div class="sub">{{ model_names[model] }} estimate at every recorded cycle, each using only data up to that cycle. Gold markers are your saved predictions. No future values are drawn.</div></div></div>
+  <div class="panel-body">{{ chart(history_chart) }}</div>
+</div>
+<div class="panel section-gap">
+  <div class="panel-head"><div><h3>Sensor readings · engine {{ engine_id }}</h3><div class="sub">Recorded values against cycle for four of the most influential sensors. The dashed line marks the selected cycle.</div></div></div>
+  <div class="panel-body"><div class="row g-4">
+    {% for name, fig in sensor_charts %}<div class="col-md-6 col-xxl-3"><div class="eyebrow mb-1">{{ name }}</div>{{ chart(fig) }}</div>{% endfor %}
+  </div></div>
+</div>
+{% endblock %}

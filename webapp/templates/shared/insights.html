@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Model insights{% endblock %}
+{% block crumbs %}<a href="{{ url_for('main.dashboard') }}">Lifespan</a><span class="sep">/</span><span>Intelligence</span>{% endblock %}
+{% block page_title %}Model insights{% endblock %}
+{% block content %}{% include "shared/_insights_body.html" %}{% endblock %}

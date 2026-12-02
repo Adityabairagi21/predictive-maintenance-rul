@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import metric, status_pill %}
+{% block title %}Admin overview{% endblock %}
+{% block crumbs %}<a href="{{ url_for('main.dashboard') }}">Lifespan</a><span class="sep">/</span><span>Administration</span>{% endblock %}
+{% block page_title %}Admin overview{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-6 col-xl-3 reveal">{{ metric('Registered users', n_users, 'bi-people', n_admins ~ ' administrator' ~ ('s' if n_admins != 1 else '')) }}</div>
+  <div class="col-6 col-xl-3 reveal reveal-2">{{ metric('Uploaded datasets', n_datasets, 'bi-database', 'across all users') }}</div>
+  <div class="col-6 col-xl-3 reveal reveal-3">{{ metric('Total predictions', n_predictions, 'bi-journal-check', '<span style="color:var(--critical)">' ~ status_counts.CRITICAL ~ ' critical</span> · ' ~ status_counts.WARNING ~ ' warning') }}</div>
+  <div class="col-6 col-xl-3 reveal reveal-4">{{ metric('Trained models', model_files|length, 'bi-boxes', 'version ' ~ meta.model_version ~ ' · read-only') }}</div>
+</div>
+
+<div class="row g-3 section-gap">
+  <div class="col-xl-5">
+    <div class="panel h-100" id="thresholds">
+      <div class="panel-head"><div><h3>Maintenance thresholds</h3><div class="sub">Applied to new predictions for every user</div></div></div>
+      <div class="panel-body">
+        <form method="post" action="{{ url_for('admin.thresholds') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-sm-6"><label class="form-label"><span class="pill critical me-1">Critical</span> at or below</label>
+              <div class="input-group"><input class="form-control" name="critical_threshold" type="number" step="0.5" min="0" value="{{ '%g'|format(settings.critical_threshold) }}"><span class="input-group-text bg-white" style="border-color:var(--stone)">cycles</span></div></div>
+            <div class="col-sm-6"><label class="form-label"><span class="pill warning me-1">Warning</span> at or below</label>
+              <div class="input-group"><input class="form-control" name="warning_threshold" type="number" step="0.5" min="0" value="{{ '%g'|format(settings.warning_threshold) }}"><span class="input-group-text bg-white" style="border-color:var(--stone)">cycles</span></div></div>
+          </div>
+          <div class="form-hint">Above the warning threshold an engine is <span class="pill normal">Normal</span>. Requires 0 ≤ critical &lt; warning.</div>
+          <button class="btn btn-primary mt-3">Save thresholds</button>
+        </form>
+        <hr class="hairline my-4">
+        <div class="disclaimer">Thresholds are rules on the predicted RUL, not trained classes or failure probabilities. Saved predictions keep the status they were given when they were created.</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-7">
+    <div class="panel h-100">
+      <div class="panel-head"><div><h3>Recent prediction records</h3><div class="sub">All users</div></div>
+        <div class="actions"><a class="small" href="{{ url_for('admin.predictions') }}">All records <i class="bi bi-arrow-right"></i></a></div></div>
+      <div class="panel-body flush table-wrap">
+        {% if recent %}<table class="table-x"><thead><tr><th>User</th><th>Engine</th><th>Model</th><th class="r">RUL</th><th>Status</th><th class="d-none d-md-table-cell">When</th></tr></thead>
+        <tbody>{% for p in recent %}<tr><td>{{ p.user.name }}</td><td class="strong text-nowrap">Engine {{ p.engine_id }} <span class="text-muted small">@{{ p.observed_cycle }}</span></td><td>{{ p.model_label }}</td>
+          <td class="r num strong">{{ fmt_rul(p.predicted_rul) }}</td><td>{{ status_pill(p.health_status) }}</td><td class="d-none d-md-table-cell text-muted small">{{ p.created_at.strftime('%d %b, %H:%M') }}</td></tr>{% endfor %}</tbody></table>
+        {% else %}<p class="text-muted small px-4 pb-3 mb-0">No predictions have been made yet.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex align-items-end gap-3 section-gap mb-3"><div><div class="eyebrow brass">Model analytics</div><h2 class="mt-1" style="font-size:20px">Saved evaluation and explainability</h2></div>
+  <span class="text-muted small ms-auto d-none d-md-inline">Models are trained offline in Stage 1. They cannot be retrained or replaced here.</span></div>
+{% include "shared/_insights_body.html" %}
+{% endblock %}

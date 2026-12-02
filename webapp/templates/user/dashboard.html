@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import metric, chart, status_pill %}
+{% block title %}Fleet dashboard{% endblock %}
+{% block crumbs %}<a href="{{ url_for('main.dashboard') }}">Lifespan</a><span class="sep">/</span><span>Overview</span>{% endblock %}
+{% block page_title %}Fleet dashboard{% endblock %}
+{% block top_actions %}<a class="btn btn-primary d-none d-md-inline-flex align-items-center gap-2" href="{{ url_for('main.predict') }}"><i class="bi bi-bullseye"></i>New prediction</a>{% endblock %}
+{% block content %}
+{% if not latest %}
+<div class="panel reveal">
+  <div class="row g-0 align-items-center">
+    <div class="col-lg-7 p-4 p-lg-5">
+      <div class="eyebrow brass">Getting started</div>
+      <h2 class="mt-2" style="font-size:28px">Upload engine sensor history to begin.</h2>
+      <p class="text-muted mt-3" style="max-width:520px">Provide a CSV with <code>engine_id</code>, <code>cycle</code> and the C-MAPSS sensor columns.
+        Lifespan validates it with the same rules used in training, then estimates the remaining useful life of every engine.</p>
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <a class="btn btn-primary" href="{{ url_for('main.dataset_list') }}"><i class="bi bi-upload me-2"></i>Upload a dataset</a>
+        <a class="btn btn-quiet" href="{{ url_for('main.sample_csv') }}"><i class="bi bi-download me-2"></i>Download sample CSV</a>
+      </div>
+    </div>
+    <div class="col-lg-5 p-4 p-lg-5 border-start" style="border-color:var(--stone)!important">
+      <div class="eyebrow mb-3">Model performance on NASA test engines · RMSE</div>
+      {{ chart(perf_chart) }}
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3 reveal">
+  <span class="text-muted small">Assessing</span><span class="tag forest">{{ latest.filename }}</span>
+  <span class="text-muted small">with</span><span class="tag brass">{{ model_names['cnn_lstm'] }} · default model</span>
+  <span class="text-muted small ms-1">latest recorded cycle of each engine</span>
+  <a class="small ms-auto" href="{{ url_for('main.dataset_detail', dataset_id=latest.id) }}">Open dataset <i class="bi bi-arrow-right"></i></a>
+</div>
+{% if fleet is defined %}
+<div class="row g-3">
+  <div class="col-6 col-xl-3 reveal">{{ metric('Engines monitored', fleet|length, 'bi-cpu', '{:,}'.format(latest.row_count) ~ ' sensor rows') }}</div>
+  <div class="col-6 col-xl-3 reveal reveal-2">{{ metric('Critical engines', n_critical, 'bi-exclamation-diamond', 'RUL ≤ ' ~ crit|round(0)|int ~ ' cycles · ' ~ n_warning ~ ' in warning', accent='accent-critical' if n_critical else '') }}</div>
+  <div class="col-6 col-xl-3 reveal reveal-3">{{ metric('Average predicted RUL', '%.0f'|format(avg_rul), 'bi-hourglass-split', 'across the fleet', unit='cycles') }}</div>
+  <div class="col-6 col-xl-3 reveal reveal-4">{{ metric('Total predictions', total_predictions, 'bi-journal-check', 'saved to your history') }}</div>
+</div>
+
+<div class="row g-3 section-gap">
+  <div class="col-xl-8">
+    <div class="panel h-100">
+      <div class="panel-head"><div><h3>Remaining useful life overview</h3><div class="sub">Predicted RUL per engine, lowest first. Dotted lines mark the maintenance thresholds.</div></div>
+        <div class="actions legend-inline d-none d-md-flex"><span class="c">Critical</span><span class="w">Warning</span><span class="n">Normal</span></div></div>
+      <div class="panel-body">{{ chart(fleet_chart) }}</div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="panel h-100">
+      <div class="panel-head"><div><h3>Engine health distribution</h3><div class="sub">Rule-based categories, not probabilities</div></div></div>
+      <div class="panel-body">{{ chart(donut) }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 section-gap">
+  <div class="col-xl-7">
+    <div class="panel h-100">
+      <div class="panel-head"><div><h3>Maintenance priority</h3><div class="sub">Engines needing attention first</div></div>
+        <div class="actions"><a class="btn btn-quiet btn-sm" href="{{ url_for('main.fleet_csv', dataset_id=latest.id, model='cnn_lstm') }}"><i class="bi bi-download me-1"></i>CSV</a></div></div>
+      <div class="panel-body flush table-wrap">
+        <table class="table-x">
+          <thead><tr><th>#</th><th>Engine</th><th class="r d-none d-sm-table-cell">Last cycle</th><th class="r">Predicted RUL</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for r in fleet.head(8).itertuples() %}
+            <tr>
+              <td><span class="rank">{{ loop.index }}</span></td>
+              <td><a class="engine-chip" href="{{ url_for('main.predict', dataset_id=latest.id, engine_id=r.engine_id) }}">Engine {{ r.engine_id }}</a></td>
+              <td class="r d-none d-sm-table-cell">{{ r.cycle }}</td>
+              <td class="r num strong">{{ fmt_rul(r.predicted_rul) }}</td>
+              <td>{{ status_pill(r.health_status) }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="panel h-100">
+      <div class="panel-head"><div><h3>Sensor trends · engine {{ focus_engine }}</h3><div class="sub">Lowest predicted RUL · 10-cycle trailing mean, scaled within the engine (display only)</div></div></div>
+      <div class="panel-body">{{ chart(trend_chart) }}</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3 section-gap">
+  <div class="col-xl-7">
+    <div class="panel h-100">
+      <div class="panel-head"><div><h3>Recent predictions</h3><div class="sub">Your latest saved estimates</div></div>
+        <div class="actions"><a class="small" href="{{ url_for('main.history') }}">View all <i class="bi bi-arrow-right"></i></a></div></div>
+      <div class="panel-body flush table-wrap">
+        {% if recent %}
+        <table class="table-x">
+          <thead><tr><th>Engine</th><th class="r d-none d-sm-table-cell">Cycle</th><th class="d-none d-sm-table-cell">Model</th><th class="r">RUL</th><th>Status</th><th class="d-none d-md-table-cell">When</th></tr></thead>
+          <tbody>{% for p in recent %}
+            <tr><td class="strong">Engine {{ p.engine_id }}</td><td class="r d-none d-sm-table-cell">{{ p.observed_cycle }}</td><td class="d-none d-sm-table-cell">{{ p.model_label }}</td>
+                <td class="r num strong">{{ fmt_rul(p.predicted_rul) }}</td><td>{{ status_pill(p.health_status) }}</td>
+                <td class="d-none d-md-table-cell text-muted small">{{ p.created_at.strftime('%d %b, %H:%M') }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+        {% else %}<p class="text-muted small px-4 pb-3 mb-0">No saved predictions yet. Run one in the prediction workspace.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="panel h-100">
+      <div class="panel-head"><div><h3>Model performance</h3><div class="sub">RMSE on the 100 NASA FD001 test engines (lower is better)</div></div>
+        <div class="actions"><a class="small" href="{{ url_for('main.insights') }}">Insights <i class="bi bi-arrow-right"></i></a></div></div>
+      <div class="panel-body">{{ chart(perf_chart) }}</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

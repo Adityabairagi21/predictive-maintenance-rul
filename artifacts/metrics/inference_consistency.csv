@@ -1,0 +1,5 @@
+model,max |app - notebook| (100 engines),"max |app - notebook| (full history, 1 engine)"
+Random Forest,5.684341886080802e-14,8.526512829121202e-14
+XGBoost,0.0,0.0
+CNN-LSTM,0.0,0.0
+GRU,0.0,0.0

@@ -1,0 +1,7 @@
+*.pdf binary
+*.png binary
+*.jpg binary
+*.joblib binary
+*.keras binary
+*.npz binary
+*.mp4 binary

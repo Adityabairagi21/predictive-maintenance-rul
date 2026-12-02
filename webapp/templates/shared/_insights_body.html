@@ -1,0 +1,73 @@
+{% from "partials/macros.html" import chart %}
+<div class="row g-3">
+  {% for c in cards %}
+  <div class="col-sm-6 col-xl-3">
+    <div class="panel model-card reveal {{ 'reveal-' ~ loop.index if loop.index > 1 }}">
+      <div class="badge-row">{% if c.is_best %}<span class="tag forest">Lowest test RMSE</span>{% endif %}{% if c.is_default %}<span class="tag brass">App default</span>{% endif %}</div>
+      <div class="eyebrow">{{ 'Deep learning' if c.key in ('cnn_lstm','gru') else 'Machine learning' }}</div>
+      <div class="name mt-1">{{ c.label }}</div>
+      <div class="arch">{{ c.architecture }}</div>
+      <div class="kv">
+        <div><div class="k">RMSE</div><div class="v">{{ '%.2f'|format(c.rmse) }}</div></div>
+        <div><div class="k">MAE</div><div class="v">{{ '%.2f'|format(c.mae) }}</div></div>
+        <div><div class="k">R²</div><div class="v">{{ '%.3f'|format(c.r2) }}</div></div>
+        <div><div class="k">NASA score</div><div class="v">{{ '{:,.0f}'.format(c.nasa) }}</div></div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<p class="note mt-3"><i class="bi bi-info-circle"></i><span>Metrics are computed in the Stage 1 notebook on the last observed cycle of the 100 NASA FD001 test engines, with uncapped RUL targets. They are not comparable with studies that cap RUL at 125 cycles. Model selection used the 20 validation engines only.</span></p>
+
+<div class="row g-3 section-gap">
+  <div class="col-xl-7"><div class="panel h-100">
+    <div class="panel-head"><div><h3>Actual vs predicted RUL</h3><div class="sub">NASA test engines. Toggle models in the legend (XGBoost shown first).</div></div></div>
+    <div class="panel-body">{{ chart(avp_chart) }}</div></div></div>
+  <div class="col-xl-5"><div class="panel h-100">
+    <div class="panel-head"><div><h3>Error by true remaining life</h3><div class="sub">Mean absolute error (cycles) per band</div></div></div>
+    <div class="panel-body flush table-wrap"><table class="table-x compact">
+      <thead><tr><th>True RUL</th>{% for m in ('RF','XGB','CNN-LSTM','GRU') %}<th class="r">{{ m }}</th>{% endfor %}<th class="r">Engines</th></tr></thead>
+      <tbody>{% for r in bands.itertuples(index=False) %}
+        {% set vals = r[1:5] %}{% set best = vals|min %}
+        <tr><td class="strong">{{ r[0] }}</td>
+          {% for v in vals %}<td class="r num {{ 'strong' if v == best }}" {% if v == best %}style="color:var(--forest)"{% endif %}>{{ '%.1f'|format(v) }}</td>{% endfor %}
+          <td class="r text-muted">{{ r[5] }}</td></tr>{% endfor %}</tbody></table>
+      <p class="note px-3 mt-3 mb-2"><i class="bi bi-lightbulb"></i><span>Close to failure (RUL ≤ 30), the neural models are the most precise. Far from failure, the tree models err less overall.</span></p>
+    </div></div></div>
+</div>
+
+<div class="panel section-gap">
+  <div class="panel-head"><div><h3>Performance comparison</h3><div class="sub">Test set · lower is better except R²</div></div></div>
+  <div class="panel-body"><div class="row g-4">
+    <div class="col-md-6"><div class="eyebrow mb-1">RMSE (cycles)</div>{{ chart(rmse_chart) }}</div>
+    <div class="col-md-6"><div class="eyebrow mb-1">MAE (cycles)</div>{{ chart(mae_chart) }}</div>
+    <div class="col-md-6"><div class="eyebrow mb-1">R² (higher is better)</div>{{ chart(r2_chart) }}</div>
+    <div class="col-md-6"><div class="eyebrow mb-1">NASA score (asymmetric, late predictions penalised more)</div>{{ chart(nasa_chart) }}</div>
+  </div></div>
+</div>
+
+<div class="row g-3 section-gap">
+  <div class="col-xl-4"><div class="panel h-100">
+    <div class="panel-head"><div><h3>XGBoost feature importance</h3><div class="sub">Gain share, top 12 window statistics</div></div></div>
+    <div class="panel-body">{{ chart(xgb_chart) }}</div></div></div>
+  <div class="col-xl-4"><div class="panel h-100">
+    <div class="panel-head"><div><h3>XGBoost SHAP summary</h3><div class="sub">Mean |SHAP| over 300 validation windows (cycles)</div></div></div>
+    <div class="panel-body">{{ chart(shap_chart) }}</div></div></div>
+  <div class="col-xl-4"><div class="panel h-100">
+    <div class="panel-head"><div><h3>XGBoost SHAP by sensor</h3><div class="sub">Sum over the four statistics of each sensor</div></div></div>
+    <div class="panel-body">{{ chart(shap_sensor_chart) }}</div></div></div>
+</div>
+<div class="row g-3 section-gap">
+  <div class="col-xl-4"><div class="panel h-100">
+    <div class="panel-head"><div><h3>Random Forest feature importance</h3><div class="sub">Impurity-based, top 12</div></div></div>
+    <div class="panel-body">{{ chart(rf_chart) }}</div></div></div>
+  <div class="col-xl-8"><div class="panel h-100">
+    <div class="panel-head"><div><h3>About these explanations</h3></div></div>
+    <div class="panel-body">
+      <div class="disclaimer mb-3"><strong>Scope.</strong> TreeSHAP was computed for <strong>XGBoost only</strong>. Random Forest is described by impurity importance. CNN-LSTM and GRU were not analysed with SHAP, so these charts do not explain the neural models' predictions.</div>
+      <div class="row g-3 small">
+        <div class="col-md-6"><div class="eyebrow mb-1">Feature names</div><code>sensor4__mean</code> means the mean of sensor 4 over the 30-cycle window. The other statistics are <code>last</code>, <code>std</code> and <code>slope</code> (least-squares trend per cycle).</div>
+        <div class="col-md-6"><div class="eyebrow mb-1">Training setup</div>{{ meta.feature_names|length }} sensors · window {{ meta.window_length }} · seed {{ meta.seed }} · 80/20 engine split · artifacts v{{ meta.model_version }}</div>
+      </div>
+    </div></div></div>
+</div>

@@ -1,0 +1,9 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in messages %}
+  <div class="flash {{ cat if cat in ('success','error','info') else 'info' }}" role="status">
+    <i class="bi {{ {'success':'bi-check2-circle','error':'bi-exclamation-octagon','info':'bi-info-circle'}.get(cat, 'bi-info-circle') }}"></i>
+    <div>{{ msg }}</div>
+    <button class="close-x" aria-label="Dismiss"><i class="bi bi-x-lg"></i></button>
+  </div>
+  {% endfor %}
+{% endwith %}
